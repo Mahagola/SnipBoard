@@ -10,21 +10,45 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# ---------------------------------------------------------------------------
+# Settings that differ between your computer and the live server come from
+# environment variables. On your computer you don't need to set any of them.
+# On the server (see DEPLOY.md) set:
+#   DJANGO_DEBUG=0
+#   DJANGO_SECRET_KEY=<a long random string>
+#   DJANGO_ALLOWED_HOSTS=yourname.pythonanywhere.com
+# ---------------------------------------------------------------------------
 
-# SECURITY WARNING: the fallback key and DEBUG=True are for local
-# development only. Set DJANGO_SECRET_KEY and DJANGO_DEBUG=0 when deploying.
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-local-dev-only-0f3b9c2e7a1d4e8b9c6a5f2d1e0b7a3c',
-)
 DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('Set the DJANGO_SECRET_KEY environment variable.')
+    SECRET_KEY = 'django-insecure-local-dev-only-0f3b9c2e7a1d4e8b9c6a5f2d1e0b7a3c'
 
-# The React dev server (Vite) runs here and forwards /api requests to Django.
-CSRF_TRUSTED_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
+_extra_hosts = [
+    h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()
+]
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', *_extra_hosts]
+
+# The React dev server (Vite) runs on port 5173 and forwards /api requests to Django.
+CSRF_TRUSTED_ORIGINS = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    *[f'https://{h}' for h in _extra_hosts],
+]
+
+if not DEBUG:
+    # The live site uses HTTPS, so only send login cookies over HTTPS.
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_CONTENT_TYPE_NOSNIFF = True
 
 
 INSTALLED_APPS = [
@@ -103,9 +127,13 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (used by the admin site).
+# Static files: the admin site's CSS/JS, plus the built React site.
+# `npm run build` (in ../frontend) puts the React site in frontend/dist, and
+# `python manage.py collectstatic` copies everything into STATIC_ROOT.
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+FRONTEND_DIST = BASE_DIR.parent / 'frontend' / 'dist'
+STATICFILES_DIRS = [FRONTEND_DIST] if FRONTEND_DIST.exists() else []
 
 # Uploaded files.
 MEDIA_URL = '/media/'

@@ -131,3 +131,6 @@ dmypy.json
 media
 # Django collectstatic output
 staticfiles/
+
+# The built React site is committed so the server needs no Node.js
+!frontend/dist/

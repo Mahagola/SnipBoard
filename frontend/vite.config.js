@@ -9,7 +9,9 @@ import tailwindcss from '@tailwindcss/vite'
 // in snippet_share/settings.py, or Django will refuse POST requests.
 const DJANGO_URL = process.env.DJANGO_URL || 'http://127.0.0.1:8000'
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // In the built site (npm run build) Django serves these files under /static/.
+  base: command === 'build' ? '/static/' : '/',
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
@@ -20,4 +22,4 @@ export default defineConfig({
       '/static': DJANGO_URL,
     },
   },
-})
+}))

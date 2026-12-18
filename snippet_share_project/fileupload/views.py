@@ -8,6 +8,14 @@ from .models import Upload
 
 MAX_UPLOAD_MB = 5
 
+# Files a browser would open as a web page (and run scripts in) when someone
+# visits the link. Since uploads are served from the same site, such a page
+# could act as the logged-in visitor, so they're not allowed.
+BLOCKED_EXTENSIONS = {
+    '.html', '.htm', '.xhtml', '.shtml', '.svg', '.svgz',
+    '.xml', '.xsl', '.xslt', '.mht', '.mhtml',
+}
+
 
 class UploadSerializer(serializers.ModelSerializer):
     name = serializers.SerializerMethodField()
@@ -26,6 +34,11 @@ class UploadSerializer(serializers.ModelSerializer):
         return upload.file.url
 
     def validate_file(self, file):
+        extension = os.path.splitext(file.name)[1].lower()
+        if extension in BLOCKED_EXTENSIONS:
+            raise serializers.ValidationError(
+                f'{extension} files can\'t be uploaded. '
+                'Paste the code as a snippet instead, or zip the file.')
         if file.size > MAX_UPLOAD_MB * 1024 * 1024:
             raise serializers.ValidationError(
                 f'Files can be at most {MAX_UPLOAD_MB} MB.')

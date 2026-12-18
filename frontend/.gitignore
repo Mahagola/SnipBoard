@@ -1,3 +1,4 @@
 node_modules
-dist
 *.log
+# dist/ (the built site) IS committed, so the server doesn't need Node.js.
+# Run `npm run build` before committing frontend changes.

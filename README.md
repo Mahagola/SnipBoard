@@ -93,6 +93,9 @@ so the admin site is also at http://localhost:5173/admin/.
 
 Run the backend tests with `python manage.py test`.
 
+To put the site online, see [DEPLOY.md](DEPLOY.md). After changing React code, run
+`npm run build` in `frontend/` and commit `frontend/dist`: the server uses that built copy.
+
 ## Issues 🔎
 
 | TITLE                                                                                                          | LEVEL       |
