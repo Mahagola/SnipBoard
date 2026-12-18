@@ -1,4 +1,4 @@
-# Deploying Snippet-Share to PythonAnywhere
+# Deploying SnipBoard to PythonAnywhere
 
 On the live server there is **one** app: Django serves the API, the admin, and the
 built React site (from `frontend/dist`). You don't need Node.js on the server,
@@ -19,7 +19,7 @@ Sign up at https://www.pythonanywhere.com/ (the free "Beginner" plan is enough).
 Open **Consoles → Bash** and run:
 
 ```bash
-git clone REPO_URL snippet-share
+git clone REPO_URL snipboard
 ```
 
 If the repository is private, git asks for a username and password. Use your GitHub
@@ -31,7 +31,7 @@ Still in the Bash console:
 
 ```bash
 mkvirtualenv --python=python3.12 snipenv
-cd ~/snippet-share/snippet_share_project
+cd ~/snipboard/backend
 pip install -r requirements.txt
 ```
 
@@ -63,8 +63,8 @@ On the web app page, fill in:
 
 | Setting | Value |
 |---|---|
-| Source code | `/home/USERNAME/snippet-share/snippet_share_project` |
-| Working directory | `/home/USERNAME/snippet-share/snippet_share_project` |
+| Source code | `/home/USERNAME/snipboard/backend` |
+| Working directory | `/home/USERNAME/snipboard/backend` |
 | Virtualenv | `/home/USERNAME/.virtualenvs/snipenv` |
 
 ### 7. Edit the WSGI file
@@ -75,7 +75,7 @@ everything in it, and paste this (with your username and the secret key from ste
 import os
 import sys
 
-path = '/home/USERNAME/snippet-share/snippet_share_project'
+path = '/home/USERNAME/snipboard/backend'
 if path not in sys.path:
     sys.path.insert(0, path)
 
@@ -95,8 +95,8 @@ Back on the **Web** tab, in **Static files**, add two entries:
 
 | URL | Directory |
 |---|---|
-| `/static/` | `/home/USERNAME/snippet-share/snippet_share_project/staticfiles` |
-| `/media/` | `/home/USERNAME/snippet-share/snippet_share_project/media` |
+| `/static/` | `/home/USERNAME/snipboard/backend/staticfiles` |
+| `/media/` | `/home/USERNAME/snipboard/backend/media` |
 
 ### 9. Turn on HTTPS
 In **Security**, set **Force HTTPS** to **Enabled**. Login only works over HTTPS.
@@ -123,9 +123,9 @@ git push
 
 ```bash
 workon snipenv
-cd ~/snippet-share
+cd ~/snipboard
 git pull
-cd snippet_share_project
+cd backend
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py collectstatic --noinput
@@ -147,7 +147,7 @@ errors are at the bottom.
 | `DisallowedHost` / "Bad Request (400)" | `DJANGO_ALLOWED_HOSTS` in the WSGI file doesn't match your site address. |
 | Can't log in or post, error 403 | You're on `http://`, not `https://`. Turn on Force HTTPS (step 9). |
 | Site has no styling / admin looks plain | Run `collectstatic` again and check the `/static/` mapping (step 8). |
-| The site shows the text "This is the Snippet-Share API server" | `frontend/dist` is missing: run `npm run build` locally, commit and push, then `git pull` on the server. |
+| The site shows the text "This is the SnipBoard API server" | `frontend/dist` is missing: run `npm run build` locally, commit and push, then `git pull` on the server. |
 
 ## Free plan notes
 - PythonAnywhere asks you to log in and click **"Run until 3 months from today"** on the

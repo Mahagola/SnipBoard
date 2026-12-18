@@ -25,7 +25,7 @@ def frontend(request):
     if INDEX_HTML.exists():
         return HttpResponse(INDEX_HTML.read_text(encoding='utf-8'))
     return HttpResponse(
-        'This is the Snippet-Share API server. While developing, open the website at '
+        'This is the SnipBoard API server. While developing, open the website at '
         'http://localhost:5173/ (run "npm run dev" in the frontend folder). '
         'To serve the website from Django, run "npm run build" in the frontend folder.',
         content_type='text/plain',
