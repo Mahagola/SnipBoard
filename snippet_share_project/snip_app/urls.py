@@ -1,11 +1,12 @@
-from django.conf.urls import url
-from django.urls import path
-from snip_app import views
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
 
-urlpatterns=[
-    url(r'^$', views.index, name='index'),
-    url(r'^p/(?P<link_c>[-\w]+)/$', views.show_snip, name='show_snips'),
-    url(r'^all/$', views.all, name='all'),
-    url(r'^search/(?P<link_c>[-\w]+)/$', views.search, name='search'),
-    path('delete_snippet/<str:snippet_id>',views.delete_snippet,name='delete'),
+from . import views
+
+router = DefaultRouter()
+router.register('snips', views.SnipViewSet, basename='snip')
+
+urlpatterns = [
+    path('languages/', views.languages, name='languages'),
+    path('', include(router.urls)),
 ]

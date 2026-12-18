@@ -1,93 +1,109 @@
-from django.db import models
+from django.conf import settings
 from django.core.validators import RegexValidator
-from django import forms
-from django.contrib.auth.models import User
+from django.db import models
+
+alphanumeric = RegexValidator(
+    r'^[0-9a-zA-Z]*$', 'Only letters and numbers are allowed.')
+
+# (value stored in the database, label shown to people).
+# The value is the language name the Prism highlighter understands.
+LANGUAGE_CHOICES = [
+    ('text', 'Plain text'),
+    ('markup', 'Markup'),
+    ('html', 'HTML'),
+    ('css', 'CSS'),
+    ('clike', 'C-like'),
+    ('javascript', 'JavaScript'),
+    ('arduino', 'Arduino'),
+    ('bash', 'Bash'),
+    ('basic', 'BASIC'),
+    ('c', 'C'),
+    ('csharp', 'C#'),
+    ('cpp', 'C++'),
+    ('coffeescript', 'CoffeeScript'),
+    ('cmake', 'CMake'),
+    ('clojure', 'Clojure'),
+    ('django', 'Django/Jinja2'),
+    ('docker', 'Docker'),
+    ('git', 'Git'),
+    ('gml', 'GameMaker Language'),
+    ('go', 'Go'),
+    ('graphql', 'GraphQL'),
+    ('groovy', 'Groovy'),
+    ('haml', 'Haml'),
+    ('http', 'HTTP'),
+    ('icon', 'Icon'),
+    ('java', 'Java'),
+    ('javadoc', 'JavaDoc'),
+    ('jsdoc', 'JSDoc'),
+    ('json', 'JSON'),
+    ('jsonp', 'JSONP'),
+    ('json5', 'JSON5'),
+    ('kotlin', 'Kotlin'),
+    ('latex', 'LaTeX'),
+    ('latte', 'Latte'),
+    ('less', 'Less'),
+    ('livescript', 'LiveScript'),
+    ('lua', 'Lua'),
+    ('makefile', 'Makefile'),
+    ('markdown', 'Markdown'),
+    ('matlab', 'MATLAB'),
+    ('nginx', 'nginx'),
+    ('objectivec', 'Objective-C'),
+    ('opencl', 'OpenCL'),
+    ('parser', 'Parser'),
+    ('pascal', 'Pascal'),
+    ('perl', 'Perl'),
+    ('php', 'PHP'),
+    ('plsql', 'PL/SQL'),
+    ('powershell', 'PowerShell'),
+    ('pug', 'Pug'),
+    ('python', 'Python'),
+    ('r', 'R'),
+    ('jsx', 'React JSX'),
+    ('tsx', 'React TSX'),
+    ('regex', 'Regex'),
+    ('ruby', 'Ruby'),
+    ('rust', 'Rust'),
+    ('sas', 'SAS'),
+    ('sass', 'Sass (Sass)'),
+    ('scss', 'Sass (Scss)'),
+    ('scala', 'Scala'),
+    ('sql', 'SQL'),
+    ('stylus', 'Stylus'),
+    ('swift', 'Swift'),
+    ('twig', 'Twig'),
+    ('typescript', 'TypeScript'),
+    ('velocity', 'Velocity'),
+    ('vim', 'vim'),
+    ('visual-basic', 'Visual Basic'),
+    ('wiki', 'Wiki markup'),
+    ('yaml', 'YAML'),
+    ('zig', 'Zig'),
+]
+
 
 class Snip(models.Model):
-    author=models.OneToOneField(User,on_delete=models.CASCADE,null=True)
-    alphanumeric = RegexValidator(
-        r'^[0-9a-zA-Z]*$', 'Only alphanumeric characters are allowed.')
-    title = models.CharField(max_length=40, default="Untitled")
+    # ForeignKey (not OneToOne) so one user can own many snippets.
+    # Empty for snippets posted while logged out.
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='snips',
+    )
+    title = models.CharField(max_length=40, default='Untitled')
     text = models.TextField()
     link_code = models.CharField(
         max_length=8, unique=True, validators=[alphanumeric])
-    langs = [('text', 'None'),
-            ('Markup', 'markup'),
-            ('html', 'html'),
-             ('CSS', 'css'),
-             ('C-like', 'clike'),
-             ('JavaScript', 'javascript, js'),
-             ('Arduino', 'arduino'),
-             ('Bash', 'bash, shell'),
-             ('BASIC', 'basic'),
-             ('C', 'c'),
-             ('C#', 'csharp, cs, dotnet'),
-             ('Cpp', 'cpp'),
-             ('CoffeeScript', 'coffeescript, coffee'),
-             ('CMake', 'cmake'),
-             ('Clojure', 'clojure'),
-             ('Django/Jinja2', 'django, jinja2'),
-             ('Docker', 'docker, dockerfile'),
-             ('Git', 'git'),
-             ('GameMaker Language', 'gml, gamemakerlanguage'),
-             ('Go', 'go'),
-             ('GraphQL', 'graphql'),
-             ('Groovy', 'groovy'),
-             ('Haml', 'haml'),
-             ('HTTP', 'http'),
-             ('Icon', 'icon'),
-             ('Java', 'java'),
-             ('JavaDoc', 'javadoc'),
-             ('JSDoc', 'jsdoc'),
-             ('JSON', 'json'),
-             ('JSONP', 'jsonp'),
-             ('JSON5', 'json5'),
-             ('Kotlin', 'kotlin'),
-             ('LaTeX', 'latex, tex, context'),
-             ('Latte', 'latte'),
-             ('Less', 'less'),
-             ('LiveScript', 'livescript'),
-             ('Lua', 'lua'),
-             ('Makefile', 'makefile'),
-             ('Markdown', 'markdown, md'),
-             ('MATLAB', 'matlab'),
-             ('nginx', 'nginx'),
-             ('Objective-C', 'objectivec'),
-             ('OpenCL', 'opencl'),
-             ('Parser', 'parser'),
-             ('Pascal', 'pascal, objectpascal'),
-             ('Perl', 'perl'),
-             ('PHP', 'php'),
-             ('PL/SQL', 'plsql'),
-             ('PowerShell', 'powershell'),
-             ('Pug', 'pug'),
-             ('Python', 'python, py'),
-             ('R', 'r'),
-             ('React JSX', 'jsx'),
-             ('React TSX', 'tsx'),
-             ('Regex', 'regex'),
-             ('Ruby', 'ruby, rb'),
-             ('Rust', 'rust'),
-             ('SAS', 'sas'),
-             ('Sass (Sass)', 'sass'),
-             ('Sass (Scss)', 'scss'),
-             ('Scala', 'scala'),
-             ('SQL', 'sql'),
-             ('Stylus', 'stylus'),
-             ('Swift', 'swift'),
-             ('Twig', 'twig'),
-             ('TypeScript', 'typescript, ts'),
-             ('Velocity', 'velocity'),
-             ('vim', 'vim'),
-             ('Visual Basic', 'visual-basic, vb'),
-             ('Wiki markup', 'wiki'),
-             ('YAML', 'yaml, yml'),
-             ('Zig', 'zig'),
-
-             ]
-    lang = models.CharField(max_length=18, choices=langs, default='text')
+    lang = models.CharField(
+        max_length=18, choices=LANGUAGE_CHOICES, default='text')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        ordering = ['-updated_at']
+
     def __str__(self):
-        return self.link_code+" : "+self.text[:20]
+        return f'{self.link_code} : {self.text[:20]}'

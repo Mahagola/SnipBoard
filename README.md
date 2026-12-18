@@ -18,8 +18,8 @@ This is a code snippet sharing app that lets you share syntax highlighted code s
 ![screely-2](https://user-images.githubusercontent.com/42115530/84486400-fe62be00-acba-11ea-8b5a-ddb7d4fe6681.png)
 
 ## Tech Stack 👨‍💻
-- **Frontend:** HTML/CSS/Bulma CSS
-- **Backend:** Django
+- **Frontend:** React + Vite + Tailwind CSS (in `frontend/`)
+- **Backend:** Django 5.2 + Django REST Framework JSON API (in `snippet_share_project/`)
 
 ## Open Source Contests 👇
 
@@ -68,26 +68,30 @@ Script Winter of Code is an open-source program envisioned by the Script Foundat
 git clone https://github.com/PragatiVerma18/Snippet-Share.git
 cd Snippet-Share/snippet_share_project
 ```
-- Install dependencies using
+You need **Python 3.10+** and **Node.js 20.19+ / 22.12+**. The app runs as two servers:
+Django (the API, port 8000) and Vite (the React website, port 5173).
+
+**1. Backend** (in `snippet_share_project/`)
 ```
+python -m venv .venv
+.venv\Scripts\Activate.ps1        # Windows PowerShell
+# source .venv/bin/activate       # macOS / Linux
 pip install -r requirements.txt
-```
-- Make migrations using
-```
-python manage.py makemigrations
-```
-- Migrate Database
-```
 python manage.py migrate
-```
-- Create a superuser
-```
-python manage.py createsuperuser
-```
-- Run server using
-```
+python manage.py createsuperuser  # optional, for /admin/
 python manage.py runserver
 ```
+
+**2. Frontend** (in a second terminal, in `frontend/`)
+```
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173/**. Vite forwards `/api`, `/media` and `/admin` to Django,
+so the admin site is also at http://localhost:5173/admin/.
+
+Run the backend tests with `python manage.py test`.
 
 ## Issues 🔎
 

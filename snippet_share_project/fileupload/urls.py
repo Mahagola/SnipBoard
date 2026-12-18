@@ -1,11 +1,7 @@
-from django.conf.urls import include, url
-from fileupload.views import FileCreateView
+from django.urls import path
 
-from django.contrib import admin
-admin.autodiscover()
+from .views import UploadListCreate
 
 urlpatterns = [
-
-url(r'^$', FileCreateView.as_view(), name='home'),
-
+    path('', UploadListCreate.as_view(), name='uploads'),
 ]

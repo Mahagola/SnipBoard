@@ -1,69 +1,72 @@
-from django.shortcuts import render, redirect, HttpResponseRedirect, HttpResponse
-from .models import Snip
-from .forms import snipForm, searchForm
+from django.db.models import Q
+from rest_framework import mixins, permissions, viewsets
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.response import Response
+
+from .models import LANGUAGE_CHOICES, Snip
+from .serializers import SnipSerializer
+
+DEFAULT_LIMIT = 50
+MAX_LIMIT = 200
 
 
+class IsAuthorOrReadOnly(permissions.BasePermission):
+    """Anyone can read or create; only the author can delete."""
 
-def show_snip(request,link_c):
-    snips=Snip.objects.order_by('-updated_at')[:10]
-    snip=Snip.objects.get(link_code=link_c)
-    searchform=searchForm()
-    if request.method=="POST":
+    def has_object_permission(self, request, view, obj):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        return (
+            request.user.is_authenticated
+            and obj.author_id == request.user.id
+        )
+
+
+class SnipViewSet(
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
+):
+    """
+    GET    /api/snips/            list snippets (?search=..., ?limit=...)
+    POST   /api/snips/            create a snippet
+    GET    /api/snips/<code>/     one snippet
+    DELETE /api/snips/<code>/     delete (author only)
+    """
+
+    serializer_class = SnipSerializer
+    permission_classes = [IsAuthorOrReadOnly]
+    lookup_field = 'link_code'
+    lookup_value_regex = '[0-9a-zA-Z]+'
+
+    def get_queryset(self):
+        return Snip.objects.select_related('author')
+
+    def filter_queryset(self, queryset):
+        if self.action != 'list':
+            return queryset
+        search = self.request.query_params.get('search', '').strip()
+        if search:
+            queryset = queryset.filter(
+                Q(title__icontains=search) | Q(link_code__icontains=search)
+            )
         try:
-            searchform=searchForm(request.POST)
-            x = request.POST['search']
-            return HttpResponseRedirect("/search/"+x) 
+            limit = int(self.request.query_params.get('limit', DEFAULT_LIMIT))
         except ValueError:
-            pass
-    return render(request, "detail.html", {'searchform':searchform,'snip': snip,'snips':snips})
+            limit = DEFAULT_LIMIT
+        return queryset[:max(1, min(limit, MAX_LIMIT))]
 
-def all(request):
-    snips = Snip.objects.all()
-    searchform=searchForm()
-    if request.method=="POST":
-        try:
-            searchform=searchForm(request.POST)
-            x = request.POST['search']
-            return HttpResponseRedirect("/search/"+x) 
-        except ValueError:
-            pass
-    return render(request, 'all.html', {'searchform':searchform,'snips': snips})
+    def perform_create(self, serializer):
+        user = self.request.user
+        serializer.save(author=user if user.is_authenticated else None)
 
-def index(request):
-    snips=Snip.objects.order_by('-updated_at')[:8]
-    form=snipForm(initial={'author':request.user})
-    if request.method=="POST":
-        try:
-            form=snipForm(request.POST)
-            form.save()
-            return HttpResponseRedirect("/") 
-        except ValueError:
-            pass
-    searchform=searchForm()
-    if request.method=="POST":
-        try:
-            searchform=searchForm(request.POST)
-            x = request.POST['search']
-            return HttpResponseRedirect("/search/"+x) 
-        except ValueError:
-            pass
 
-    return render(request, "index.html", {'searchform':searchform,'form':form, 'snips':snips})
-
-def search(request, link_c):
-    snips= Snip.objects.filter(link_code=link_c)
-    form=searchForm()
-    if request.method=="POST":
-        try:
-            form=searchForm(request.POST)
-            x = request.POST['search']
-            return HttpResponseRedirect("/search/"+x) 
-        except ValueError:
-            pass
-    return render(request, "all.html", {'searchform':form,'snips':snips})
-
-def delete_snippet(request,snippet_id):
-    del_obj=Snip.objects.get(link_code=snippet_id)
-    del_obj.delete()
-    return HttpResponseRedirect('/all/')
-
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def languages(request):
+    """GET /api/languages/ - the list for the language dropdown."""
+    return Response([
+        {'value': value, 'label': label} for value, label in LANGUAGE_CHOICES
+    ])

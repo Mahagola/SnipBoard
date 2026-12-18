@@ -1,36 +1,98 @@
-from django.shortcuts import render,redirect
-from django.contrib.auth.models import User
+"""
+Sign up / log in / log out for the React app.
+
+These are plain Django views that read and return JSON. Django's CSRF
+protection applies to every POST, so the React app sends the CSRF token
+it gets from the `csrftoken` cookie (set by the `me` view).
+"""
+import json
+
 from django.contrib import auth
+from django.contrib.auth.models import User
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.http import JsonResponse
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_GET, require_POST
 
-# Create your views here.
+
+def _user_json(user):
+    if user.is_authenticated:
+        return {'username': user.username}
+    return None
+
+
+def _read_json(request):
+    try:
+        data = json.loads(request.body or b'{}')
+    except json.JSONDecodeError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+@require_GET
+@ensure_csrf_cookie
+def me(request):
+    """GET /api/auth/me/ - who is logged in (also sets the CSRF cookie)."""
+    return JsonResponse({'user': _user_json(request.user)})
+
+
+@require_POST
 def signup(request):
-  if request.method == 'POST':
-    if request.POST['password'] == request.POST['confirmpassword']:
-      try:
-        user = User.objects.get(username = request.POST['username'])
-        return render(request, 'accounts/signup.html', {'error' : 'Username has been already taken'})
-      except User.DoesNotExist:
-        user = User.objects.create_user(username =request.POST['username'], password=request.POST['password'])
-        auth.login(request, user)
-        return redirect('index')
+    """POST /api/auth/signup/ {username, password, confirm_password}"""
+    data = _read_json(request)
+    username = str(data.get('username', '')).strip()
+    password = str(data.get('password', ''))
+    confirm = str(data.get('confirm_password', ''))
+
+    errors = {}
+    if not username:
+        errors['username'] = ['Please choose a username.']
     else:
-      return render(request, 'accounts/signup.html', {'error' : 'Passwords must match'})
+        try:
+            User.username_validator(username)
+        except ValidationError as e:
+            errors['username'] = list(e.messages)
+        if 'username' not in errors and User.objects.filter(
+                username__iexact=username).exists():
+            errors['username'] = ['That username is already taken.']
 
-  else:
-    return render (request, 'accounts/signup.html')
+    if password != confirm:
+        errors['confirm_password'] = ['Passwords must match.']
+    else:
+        try:
+            validate_password(password, user=User(username=username))
+        except ValidationError as e:
+            errors['password'] = list(e.messages)
 
+    if errors:
+        return JsonResponse({'errors': errors}, status=400)
+
+    user = User.objects.create_user(username=username, password=password)
+    auth.login(request, user)
+    return JsonResponse({'user': _user_json(user)}, status=201)
+
+
+@require_POST
 def login(request):
-  if request.method == 'POST':
-    user = auth.authenticate(username=request.POST['username'], password=request.POST['password'])
-    if user is not None:
-      auth.login(request, user)
-      return redirect('index')
-    else:
-      return render(request, 'accounts/login.html', {'error': 'username or password is incorrect.'})
-  else:
-    return render (request, 'accounts/login.html')
+    """POST /api/auth/login/ {username, password}"""
+    data = _read_json(request)
+    user = auth.authenticate(
+        request,
+        username=str(data.get('username', '')).strip(),
+        password=str(data.get('password', '')),
+    )
+    if user is None:
+        return JsonResponse(
+            {'errors': {'non_field_errors': ['Username or password is incorrect.']}},
+            status=400,
+        )
+    auth.login(request, user)
+    return JsonResponse({'user': _user_json(user)})
 
+
+@require_POST
 def logout(request):
-  if request.method == 'POST':
+    """POST /api/auth/logout/"""
     auth.logout(request)
-    return redirect('index')
+    return JsonResponse({'user': None})
