@@ -35,6 +35,9 @@ cd ~/snipboard/backend
 pip install -r requirements.txt
 ```
 
+If it says `python3.12` was not found, open **Account > System Image**, choose **innit**,
+and try again in a new console.
+
 Your prompt now starts with `(snipenv)`. In later consoles, run `workon snipenv` to get it back.
 
 ### 4. Set up the database and static files
@@ -150,6 +153,6 @@ errors are at the bottom.
 | The site shows the text "This is the SnipBoard API server" | `frontend/dist` is missing: run `npm run build` locally, commit and push, then `git pull` on the server. |
 
 ## Free plan notes
-- PythonAnywhere asks you to log in and click **"Run until 3 months from today"** on the
-  Web tab every 3 months, or the site is switched off.
+- A free web app expires after 1 month. Log in before then and extend it on the **Web**
+  tab, or the site is switched off.
 - Disk space is limited (512 MB), and uploaded files count toward it.

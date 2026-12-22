@@ -4,6 +4,8 @@ SnipBoard is a small web app for sharing code. Paste a snippet, pick its languag
 and get a short link that shows it with syntax highlighting. Logged-in users can
 also upload files and share them by link.
 
+Live site: https://suryansh778.pythonanywhere.com
+
 ## Features
 
 - Create snippets with or without an account
